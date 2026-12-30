@@ -37,6 +37,18 @@
 .print-page .actions{width:auto}
 @media(max-width:700px){.archive-head .actions{gap:0 18px}.archive-head .actions button{font-size:13px}.print-page .actions button{flex:0 0 auto}.primary{padding:11px 18px}}
 }
+
+@media screen{
+.keepsake-page .file-name{font:italic 23px/1.4 Georgia,serif;color:#53654e;overflow-wrap:anywhere;margin:6px 0 10px}
+.keepsake-page .stationery{margin-bottom:16px}
+.keepsake-page .primary{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+.keepsake-page .actions{margin-top:17px}
+.keepsake-page [hidden]{display:none!important}
+.keepsake-page .save-help{margin-top:14px;padding-top:15px;border-top:1px solid var(--line);color:#63705a;font-size:14px}
+.keepsake-page .save-help summary{cursor:pointer}
+.keepsake-page #alternateFile{margin-top:5px}
+.keepsake-page #saveStatus:empty{display:none}
+}
 </style></head>
 <body>
 <header><div class="wrap top"><button class="brand" id="brand">our last <b>commit.</b></button><span id="roleLabel" style="font-size:14px;color:#68765f"></span></div></header>
@@ -91,14 +103,14 @@ function success(){go('<section class="page"><div class="stationery success"><di
 async function refresh(){try{const r=await api("list");state.letters=r.letters;state.isAdmin=state.role==="admin"&&r.admin;archive()}catch(e){setErr(e.message)}}
 function archive(){
  state.mode=state.isAdmin?"admin":"read";const map=new Map(state.letters.map(x=>[x.num,x]));const colors=["#e9bec5","#dce5c8","#e9d9b7","#dcd8e8","#cfdedb"];
- go(`<section class="archive"><div class="archive-head"><div><div class="kicker">2026 · 2학년 2반</div><h1 class="page-title">${state.isAdmin?"편지 도착 현황":"선생님께, 마음을 담아."}</h1><p class="page-sub">${state.letters.length} / 23통 도착${state.isAdmin?"":" · "+state.read.size+"통 읽음"}</p></div><div class="actions"><button class="secondary" id="refresh">새로고침</button><button class="primary" id="printBtn">A4 미리보기 / PDF</button><button class="secondary" id="keepBtn" ${state.letters.length?"":"disabled"}>소장용 HTML 저장</button><button class="link" id="logout">처음으로</button></div></div><div class="progressline"><b style="width:${state.letters.length/23*100}%"></b></div><p class="err" id="error" role="alert"></p><div class="letters">${ROSTER.map((n,i)=>{const d=map.get(n);return `<button class="env-btn ${state.read.has(n)?"read":""}" data-num="${n}" ${d?"":"disabled"}><span class="env-icon" style="--env:${colors[i%colors.length]}"><b>${state.read.has(n)?"✓":"♡"}</b></span><span class="who">${d?esc(d.a):"아직 도착 전"}</span><span class="num">${number(n)}번</span></button>`}).join("")}</div>${state.letters.length===23&&state.read.size===23?'<div class="finish">프로그램은 종료되어도,<br>선생님께 배운 것들은 계속 실행됩니다.<br><small>2학년 2반 일동</small></div>':""}</section>`);
+ go(`<section class="archive"><div class="archive-head"><div><div class="kicker">2026 · 2학년 2반</div><h1 class="page-title">${state.isAdmin?"편지 도착 현황":"선생님께, 마음을 담아."}</h1><p class="page-sub">${state.letters.length} / 23통 도착${state.isAdmin?"":" · "+state.read.size+"통 읽음"}</p></div><div class="actions"><button class="secondary" id="refresh">새로고침</button><button class="primary" id="printBtn">A4 미리보기 / PDF</button><button class="secondary" id="keepBtn">소장용 HTML 저장</button><button class="link" id="logout">처음으로</button></div></div><div class="progressline"><b style="width:${state.letters.length/23*100}%"></b></div><p class="err" id="error" role="alert"></p><div class="letters">${ROSTER.map((n,i)=>{const d=map.get(n);return `<button class="env-btn ${state.read.has(n)?"read":""}" data-num="${n}" ${d?"":"disabled"}><span class="env-icon" style="--env:${colors[i%colors.length]}"><b>${state.read.has(n)?"✓":"♡"}</b></span><span class="who">${d?esc(d.a):"아직 도착 전"}</span><span class="num">${number(n)}번</span></button>`}).join("")}</div></section>`);
  document.querySelectorAll("[data-num]").forEach(b=>b.onclick=()=>letter(+b.dataset.num));by("refresh").onclick=refresh;by("printBtn").onclick=()=>printAll(false);by("keepBtn").onclick=saveKeepsake;by("logout").onclick=home;
 }
 function letter(n){const d=state.letters.find(x=>x.num===n);if(!d)return;state.read.add(n);go(`<section class="reading"><div class="actions"><button class="secondary" id="back">편지함</button>${state.isAdmin?'<button class="secondary bad" id="deleteBtn">이 편지 삭제</button>':""}</div><p class="note">${number(n)}번 · ${esc(d.a)}의 편지</p><div class="paper-text"><h2>박연주 선생님께,</h2>${esc(d.m)}<div class="sign">— ${esc(d.a)} 드림</div></div><p class="err" id="error" role="alert"></p></section>`);by("back").onclick=archive;if(by("deleteBtn"))by("deleteBtn").onclick=async()=>{if(!confirm("이 편지를 삭제할까요? 학생이 다시 작성할 수 있습니다."))return;try{await api("delete",{num:n});state.read.delete(n);await refresh()}catch(e){setErr(e.message)}}}
 function buildPoster(letters){
  const map=new Map(letters.map(x=>[x.num,x]));
  const escapeText=(s)=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- return `<article class="poster-sheet"><div class="poster-header"><div><div class="poster-tiny">2026 · CLASS 2-2</div><h1>Our Last <em>Commit.</em></h1><div class="poster-subtitle">박연주 선생님께, 스물세 개의 마음을 담아.</div></div><div class="poster-stamp" aria-hidden="true"><div class="poster-stamp-label">WITH<br>GRATITUDE<br>2학년 2반</div><div class="poster-stamp-art">✿</div></div></div><div class="poster-grid">${ROSTER.map(n=>{const d=map.get(n);return `<div class="pc ${d?'':'pending'}"><div class="pc-head"><span class="pc-number">${String(n).padStart(2,"0")}</span><span class="pc-name">${d?escapeText(d.a):"아직 도착 전"}</span></div><div class="pmsg">${d?escapeText(d.m):""}</div></div>`}).join("")}<div class="pc end"><span class="end-heart">♡</span>With gratitude.<small>2026학년도 2학년 2반 일동</small></div></div><div class="poster-footer"><strong>프로그램은 종료되어도, 선생님께 배운 것들은 계속 실행됩니다.</strong></div></article>`;
+ return `<article class="poster-sheet"><div class="poster-header"><div><div class="poster-tiny">2026 · CLASS 2-2</div><h1>Our Last <em>Commit.</em></h1><div class="poster-subtitle">박연주 선생님께, 스물세 개의 마음을 담아.</div></div><div class="poster-stamp" aria-hidden="true"><div class="poster-stamp-label">WITH<br>GRATITUDE<br>2학년 2반</div><div class="poster-stamp-art">✿</div></div></div><div class="poster-grid">${ROSTER.map(n=>{const d=map.get(n);return `<div class="pc ${d?'':'pending'}"><div class="pc-head"><span class="pc-number">${String(n).padStart(2,"0")}</span><span class="pc-name">${d?escapeText(d.a):"아직 도착 전"}</span></div><div class="pmsg">${d?escapeText(d.m):""}</div></div>`}).join("")}<div class="pc end"><span class="end-heart">♡</span>With gratitude.<small>2026학년도 2학년 2반 일동</small></div></div></article>`;
 }
 function fitPoster(root){
  for(const el of root.querySelectorAll(".pc .pmsg")){
@@ -139,18 +151,37 @@ function standaloneApp(data){
  const show=h=>{app.innerHTML=h;window.scrollTo(0,0)};
  const get=id=>document.getElementById(id);
  function home(){show(`<section class="hero"><div class="hero-copy"><span class="kicker">2026학년도 · 2학년 2반</span><h1>Our Last<br><em>Commit</em><span class="period">.</span></h1><h2>박연주 선생님께,</h2><p>함께한 수업의 마지막 페이지에<br>스물세 개의 마음을 남깁니다.</p><div class="actions"><button class="primary" id="open">편지 열어보기</button><button class="secondary" id="keepPrint">A4 인쇄 / PDF</button></div><div class="little-code">git commit -m "감사합니다, 선생님!"</div></div><div class="scene" aria-hidden="true"><div class="envelope"><div class="letter-art"><div class="date">DECEMBER · 2026</div><strong>Dear<br>Teacher,</strong><p>소중했던 모든 순간을<br>오래 기억하겠습니다.</p><div class="art-lines"></div></div><div class="fold"></div><div class="stamp"><span>✿</span>2-2</div><div class="seal">♡</div></div><div class="sprig"><div class="stem"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="flower">✿</div></div><span class="tape"></span><span class="side-note">from all of us, with thanks.</span></div></section>`);get("open").onclick=archive;get("keepPrint").onclick=preview}
- function archive(){show(`<section class="archive"><div class="archive-head"><div><div class="kicker">2026 · 2학년 2반</div><h1 class="page-title">선생님께, 마음을 담아.</h1><p class="page-sub">${data.length} / 23통 · ${read.size}통 읽음</p></div><div class="actions"><button class="primary" id="keepPrint">A4 인쇄 / PDF</button><button class="link" id="goHome">처음으로</button></div></div><div class="progressline"><b style="width:${data.length/23*100}%"></b></div><div class="letters">${ROSTER.map((n,i)=>{const d=find(n);return `<button class="env-btn ${read.has(n)?"read":""}" data-num="${n}" ${d?"":"disabled"}><span class="env-icon" style="--env:${colors[i%colors.length]}"><b>${read.has(n)?"✓":"♡"}</b></span><span class="who">${d?e(d.a):"아직 도착 전"}</span><span class="num">${String(n).padStart(2,"0")}번</span></button>`}).join("")}</div>${data.length===23&&read.size===23?'<div class="finish">프로그램은 종료되어도,<br>선생님께 배운 것들은 계속 실행됩니다.<br><small>2학년 2반 일동</small></div>':""}</section>`);app.querySelectorAll("[data-num]").forEach(b=>b.onclick=()=>letter(+b.dataset.num));get("keepPrint").onclick=preview;get("goHome").onclick=home}
+ function archive(){show(`<section class="archive"><div class="archive-head"><div><div class="kicker">2026 · 2학년 2반</div><h1 class="page-title">선생님께, 마음을 담아.</h1><p class="page-sub">${data.length} / 23통 · ${read.size}통 읽음</p></div><div class="actions"><button class="primary" id="keepPrint">A4 인쇄 / PDF</button><button class="link" id="goHome">처음으로</button></div></div><div class="progressline"><b style="width:${data.length/23*100}%"></b></div><div class="letters">${ROSTER.map((n,i)=>{const d=find(n);return `<button class="env-btn ${read.has(n)?"read":""}" data-num="${n}" ${d?"":"disabled"}><span class="env-icon" style="--env:${colors[i%colors.length]}"><b>${read.has(n)?"✓":"♡"}</b></span><span class="who">${d?e(d.a):"아직 도착 전"}</span><span class="num">${String(n).padStart(2,"0")}번</span></button>`}).join("")}</div></section>`);app.querySelectorAll("[data-num]").forEach(b=>b.onclick=()=>letter(+b.dataset.num));get("keepPrint").onclick=preview;get("goHome").onclick=home}
  function letter(n){const d=find(n);if(!d)return;read.add(n);show(`<section class="reading"><button class="secondary" id="back">편지함</button><p class="note">${String(n).padStart(2,"0")}번 · ${e(d.a)}의 편지</p><div class="paper-text"><h2>박연주 선생님께,</h2>${e(d.m)}<div class="sign">— ${e(d.a)} 드림</div></div></section>`);get("back").onclick=archive}
  function preview(){show(`<section class="print-page"><div class="archive-head"><div><div class="kicker">A4 · 세로 한 장</div><h1 class="page-title">오래 간직할 한 장.</h1></div><div class="actions"><button class="secondary" id="back">편지함</button><button class="primary" id="print">PDF 저장 / 인쇄</button></div></div><div class="print-preview"><div id="previewFit" class="preview-fit">${buildPoster(data)}</div></div><p class="helper">인쇄 창에서 A4, 배율 100%, 머리글 및 바닥글 끄기를 선택하세요.</p></section>`);scalePoster(get("previewFit"));get("back").onclick=archive;get("print").onclick=()=>{poster.innerHTML=buildPoster(data);poster.style.display="block";poster.style.position="absolute";poster.style.left="-10000px";fitPoster(poster);poster.removeAttribute("style");window.print()}}
  get("brand").onclick=home;poster.innerHTML=buildPoster(data);home();
 }
-function saveKeepsake(){
- if(!state.letters.length)return;
- if(!confirm("현재 도착한 "+state.letters.length+"통의 편지가 들어있는 소장용 HTML을 저장할까요? 이 파일은 받은 사람이 인터넷 없이 열 수 있으니 선생님께만 전달해 주세요."))return;
- const contents=JSON.stringify(state.letters.map(({num,a,m})=>({num,a,m}))).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
+function makeKeepsakeHTML(letters){
+ const contents=JSON.stringify(letters.map(({num,a,m})=>({num,a,m}))).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
  const css=document.querySelector("style").textContent;
  const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Our Last Commit · 2학년 2반</title><style>'+css+'</style></head><body><header><div class="wrap top"><button class="brand" id="brand">our last <b>commit.</b></button><span class="helper">2026학년도 2학년 2반</span></div></header><main class="wrap" id="app"></main><footer class="wrap"><div class="bottomline"><span>박연주 선생님께 · 2학년 2반 일동</span><span>// with gratitude.</span></div></footer><section id="poster"></section><scr'+'ipt>const ROSTER='+JSON.stringify(ROSTER)+';\n'+buildPoster.toString()+'\n'+fitPoster.toString()+'\n'+scalePoster.toString()+'\n('+standaloneApp.toString()+')('+contents+');</scr'+'ipt></body></html>';
- const blob=new Blob([html],{type:"text/html;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Our_Last_Commit_2-2.html";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+ return html;
+}
+function saveKeepsake(){
+ if(state.role!=="read"&&state.role!=="admin")return;
+ const filename="Our_Last_Commit_2-2.html";
+ const html=makeKeepsakeHTML(state.letters);
+ const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const alternative="data:text/html;charset=utf-8,"+encodeURIComponent(html);
+ const count=state.letters.length;
+ go(`<section class="page keepsake-page"><div class="kicker">Our Last Commit</div><h1 class="page-title">마음을 간직해요.</h1><p class="page-sub">현재 도착한 ${count} / 23통 · 인터넷 없이 열 수 있는 소장용 파일입니다.</p><div class="stationery"><p class="file-name">Our_Last_Commit_2-2.html</p><p class="helper">${count?"이 파일에는 편지가 그대로 저장됩니다. 선생님께만 전달해 주세요.":"아직 편지가 도착하지 않아 빈 편지함이 저장됩니다. 지금은 저장 기능을 확인하고, 나중에 편지를 모두 받은 뒤 다시 저장하면 됩니다."}</p><div class="actions"><a class="primary" id="downloadFile" download="Our_Last_Commit_2-2.html">HTML 파일 다운로드</a><button class="secondary" id="shareFile" hidden>파일 공유</button></div><p class="helper" id="saveStatus" role="status"></p><details class="save-help"><summary>다운로드가 되지 않나요?</summary><a class="secondary" id="alternateFile" download="Our_Last_Commit_2-2.html">다른 방식으로 다운로드</a><p class="helper">앱 안에서 열었다면 브라우저의 Chrome 또는 Safari로 사이트를 열고 다시 저장해 보세요. 다운로드된 HTML 파일은 파일 앱에서 열 수 있어요.</p></details></div><div class="actions"><button class="secondary" id="backToArchive">편지함</button></div></section>`);
+ const main=by("downloadFile"),alt=by("alternateFile"),status=by("saveStatus"),share=by("shareFile");
+ main.href=url;alt.href=alternative;
+ const downloadNotice=()=>{status.textContent="파일 앱의 다운로드 목록에서 Our_Last_Commit_2-2.html을 확인해 주세요. 보이지 않으면 아래의 다른 방식을 이용하세요."};
+ main.addEventListener("click",downloadNotice);alt.addEventListener("click",downloadNotice);
+ try{
+  const file=new File([blob],filename,{type:"text/html"});
+  if(typeof navigator.canShare==="function"&&navigator.canShare({files:[file]})){
+   share.hidden=false;share.onclick=async()=>{try{await navigator.share({files:[file],title:"Our Last Commit"});status.textContent="파일 공유 메뉴를 열었습니다."}catch(err){if(err.name!=="AbortError")status.textContent="파일 공유를 사용할 수 없습니다. 다운로드 버튼을 이용해 주세요."}};
+  }
+ }catch{}
+ by("backToArchive").onclick=()=>{setTimeout(()=>URL.revokeObjectURL(url),60000);archive()};
 }
 window.addEventListener("afterprint",()=>poster.innerHTML="");
 by("brand").onclick=home;
