@@ -14,14 +14,14 @@
 @media print{body{background:white!important;color:#343b31;-webkit-print-color-adjust:exact;print-color-adjust:exact}header,main,footer{display:none!important}#poster:not(:empty){display:block;width:194mm;margin:0 auto}.poster-head{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid #8c9a80;padding-bottom:2mm;margin-bottom:3mm}.poster-head h1{font:normal 26pt/.95 Georgia,serif;letter-spacing:-1.5pt;margin:0;color:#56664d}.poster-head p{font-size:9pt;margin:0 0 1mm;text-align:right}.poster-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(8,29mm);gap:1.5mm}.pc{padding:1.7mm 2mm;border:.25mm solid #d7d5c7;background:#f9f7ef;font:8.4pt/1.35 "Malgun Gothic",sans-serif;overflow-wrap:anywhere;display:flex;flex-direction:column;overflow:hidden}.pc:nth-child(3n+1){background:#f9eded}.pc:nth-child(3n+2){background:#eff2e7}.pc b{font-size:8.7pt;color:#53664d;line-height:1.2;margin:0 0 1mm}.pc .pmsg{white-space:normal}.pc.end{justify-content:center;align-items:center;text-align:center;font:italic 16pt Georgia,serif;color:#728468;background:#f2eee3}.poster-foot{padding-top:2mm;text-align:center;font:9pt/1.3 "Malgun Gothic",sans-serif;color:#5e6e56}}
 </style></head>
 <body>
-<header><div class="wrap top"><button class="brand" id="brand">our last <b>commit.</b></button><nav aria-label="메뉴"><button id="writeNav">편지 쓰기</button><button id="readNav">선생님께</button><button id="adminNav">관리</button></nav></div></header>
+<header><div class="wrap top"><button class="brand" id="brand">our last <b>commit.</b></button><span id="roleLabel" style="font-size:14px;color:#68765f"></span></div></header>
 <main class="wrap" id="app"></main>
 <footer class="wrap"><div class="bottomline"><span>2026학년도 2학년 2반 · 박연주 선생님께</span><span>// with gratitude.</span></div></footer>
 <section id="poster"></section>
 <script>
 "use strict";
 const API="https://bxtiecjnyyaykqmhrtbv.supabase.co/functions/v1/rolling-paper",KEY="sb_publishable_q1raxmx5KC5g90MlxYS7zA_ObbJtcxs",app=document.getElementById("app"),poster=document.getElementById("poster"),offline=location.protocol==="file:";
-const state={mode:"home",code:"",letters:[],submitted:[],isAdmin:false,read:new Set(),draftNumber:1};let offlineLetters=[];
+const state={mode:"home",role:"",code:"",letters:[],submitted:[],isAdmin:false,read:new Set(),draftNumber:1};let offlineLetters=[];
 const esc=(s)=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const number=n=>String(n).padStart(2,"0");
 const go=(html,top=true)=>{app.innerHTML=html;if(top)scrollTo({top:0,behavior:"instant"});};
@@ -42,20 +42,17 @@ async function api(action,extra={}){
  const j=await response.json().catch(()=>({}));if(!response.ok)throw Error(j.error||"서버에 연결하지 못했습니다. ("+response.status+")");return j;
 }
 function home(){
- state.mode="home";state.code="";state.letters=[];state.isAdmin=false;state.read.clear();poster.innerHTML="";
- go(`<section class="hero"><div class="hero-copy"><span class="kicker">2026학년도 · 2학년 2반</span><h1>Our Last<br><em>Commit</em><span class="period">.</span></h1><h2>박연주 선생님께,</h2><p>함께한 수업의 마지막 페이지에<br>스물세 개의 마음을 남깁니다.</p><div class="actions"><button class="primary" id="startWrite">편지 남기기</button><button class="secondary" id="startRead">편지 열어보기</button></div><div class="little-code">git commit -m "감사합니다, 선생님!"</div></div><div class="scene" aria-hidden="true"><div class="envelope"><div class="letter-art"><div class="date">DECEMBER · 2026</div><strong>Dear<br>Teacher,</strong><p>소중했던 모든 순간을<br>오래 기억하겠습니다.</p><div class="art-lines"></div></div><div class="fold"></div><div class="stamp"><span>✿</span>2-2</div><div class="seal">♡</div></div><div class="sprig"><div class="stem"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="flower">✿</div></div><span class="tape"></span><span class="side-note">from all of us, with thanks.</span></div></section>`+(offline?'<div class="notice">오프라인 미리보기 · 테스트용 편지이며 서버에는 저장되지 않습니다.</div>':''));
- by("startWrite").onclick=()=>gate("write");by("startRead").onclick=()=>gate("read");
+ state.mode="home";poster.innerHTML="";
+ go(`<section class="hero"><div class="hero-copy"><span class="kicker">2026학년도 · 2학년 2반</span><h1>Our Last<br><em>Commit</em><span class="period">.</span></h1><h2>박연주 선생님께,</h2><p>함께한 수업의 마지막 페이지에<br>스물세 개의 마음을 남깁니다.</p><div class="actions">${state.role==="write"?'<button class="primary" id="startWrite">편지 남기기</button>':state.role==="read"?'<button class="primary" id="startRead">편지 열어보기</button>':state.role==="admin"?'<button class="primary" id="startAdmin">작성 현황 보기</button>':'<p class="helper">전달받은 전용 링크로 접속해 주세요.</p>'}</div><div class="little-code">git commit -m "감사합니다, 선생님!"</div></div><div class="scene" aria-hidden="true"><div class="envelope"><div class="letter-art"><div class="date">DECEMBER · 2026</div><strong>Dear<br>Teacher,</strong><p>소중했던 모든 순간을<br>오래 기억하겠습니다.</p><div class="art-lines"></div></div><div class="fold"></div><div class="stamp"><span>✿</span>2-2</div><div class="seal">♡</div></div><div class="sprig"><div class="stem"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="flower">✿</div></div><span class="tape"></span><span class="side-note">from all of us, with thanks.</span></div></section>`+(offline?'<div class="notice">오프라인 미리보기 · 테스트용 편지이며 서버에는 저장되지 않습니다.</div>':''));
+ if(by("startWrite"))by("startWrite").onclick=()=>unlock("write",state.code);if(by("startRead"))by("startRead").onclick=()=>unlock("read",state.code);if(by("startAdmin"))by("startAdmin").onclick=()=>unlock("admin",state.code);
 }
-function gate(mode){
- state.mode=mode;state.code="";state.letters=[];state.isAdmin=false;state.read.clear();poster.innerHTML="";
- if(offline){state.code="preview";if(mode==="write")write();else{state.letters=offlineLetters;state.isAdmin=mode==="admin";archive()}return}
- const title=mode==="write"?"편지 쓰기":mode==="admin"?"작성 현황 관리":"선생님께 드리는 편지";
- go(`<section class="page"><div class="kicker">Our Last Commit</div><h1 class="page-title">${title}</h1><p class="page-sub">${mode==="write"?"반 친구들에게 전달된 작성 코드를 입력해 주세요.":"전달받은 전용 열람 코드를 입력해 주세요."}</p><div class="stationery"><form id="gateForm"><label for="code">접근 코드</label><input type="password" id="code" autocomplete="off" required placeholder="전달받은 코드"><p class="err" id="error" role="alert"></p><button class="primary" id="unlock">열기</button></form></div></section>`);
- by("gateForm").onsubmit=async e=>{e.preventDefault();await unlock(mode,by("code").value.trim())};
+function linkError(message){
+ go(`<section class="page"><div class="kicker">Our Last Commit</div><h1 class="page-title">잠시만요.</h1><div class="stationery"><p class="err" role="alert">${esc(message)}</p><p class="helper">받은 전용 링크를 다시 열어 주세요. 따로 코드를 입력할 필요는 없습니다.</p><button class="secondary" id="retry">다시 시도</button></div></section>`);
+ by("retry").onclick=()=>unlock(state.role,state.code);
 }
 async function unlock(mode,code){
- state.mode=mode;state.code=code;const b=by("unlock");if(b)b.disabled=true;
- try{if(mode==="write"){state.submitted=(await api("status")).submitted;write()}else{const r=await api("list");if(mode==="admin"&&!r.admin)throw Error("관리자 전용 코드가 필요합니다.");state.letters=r.letters;state.isAdmin=r.admin;archive()}}catch(e){gate(mode);setErr(e.message)}finally{if(b)b.disabled=false}
+ if(mode!==state.role||!code)return linkError("전용 링크가 올바르지 않습니다.");state.mode=mode;state.code=code;go('<section class="page"><p class="notice" role="status">편지함을 여는 중…</p></section>');
+ try{if(mode==="write"){state.submitted=(await api("status")).submitted;write()}else{const r=await api("list");if(mode==="admin"&&!r.admin)throw Error("관리자 전용 코드가 필요합니다.");state.letters=r.letters;state.isAdmin=mode==="admin"&&r.admin;archive()}}catch(e){linkError(e.message)}
 }
 function write(){
  state.mode="write";const used=state.submitted;
@@ -65,17 +62,22 @@ function write(){
  by("letterForm").onsubmit=async e=>{e.preventDefault();const num=+by("num").value,name=by("name").value.trim(),message=by("msg").value.trim();if(!num||!name||!message)return setErr("번호, 이름과 편지를 모두 작성해 주세요.");const b=by("send");b.disabled=true;b.textContent="봉인 중…";setErr("");try{const edit=editKey(num);await api("submit",{num,name,message,edit});localSet("olc.draft."+num,JSON.stringify({name,message}));if(!state.submitted.includes(num))state.submitted.push(num);success()}catch(e){setErr(e.message);b.disabled=false;b.textContent="편지 봉인하기 ♡"}};
 }
 function success(){go('<section class="page"><div class="stationery success"><div class="heart">♡</div><h2>편지가 도착했어요!</h2><p class="page-sub">소중한 마음을 담아 선생님께 전할게요.</p><button class="primary" id="back">홈으로</button><p class="note"><button class="link" id="again">편지 수정하기</button></p></div></section>');by("back").onclick=home;by("again").onclick=write}
-async function refresh(){try{const r=await api("list");state.letters=r.letters;state.isAdmin=r.admin;archive()}catch(e){setErr(e.message)}}
+async function refresh(){try{const r=await api("list");state.letters=r.letters;state.isAdmin=state.role==="admin"&&r.admin;archive()}catch(e){setErr(e.message)}}
 function archive(){
  state.mode=state.isAdmin?"admin":"read";const map=new Map(state.letters.map(x=>[x.num,x]));const colors=["#e9bec5","#dce5c8","#e9d9b7","#dcd8e8","#cfdedb"];
- go(`<section class="archive"><div class="archive-head"><div><div class="kicker">2026 · 2학년 2반</div><h1 class="page-title">${state.isAdmin?"편지 도착 현황":"선생님께, 마음을 담아."}</h1><p class="page-sub">${state.letters.length} / 23통 도착${state.isAdmin?"":" · "+state.read.size+"통 읽음"}</p></div><div class="actions"><button class="secondary" id="refresh">새로고침</button><button class="primary" id="printBtn" ${state.letters.length?"":"disabled"}>A4 인쇄 / PDF</button><button class="link" id="logout">나가기</button></div></div><div class="progressline"><b style="width:${state.letters.length/23*100}%"></b></div><p class="err" id="error" role="alert"></p><div class="letters">${Array.from({length:23},(_,i)=>{const n=i+1,d=map.get(n);return `<button class="env-btn ${state.read.has(n)?"read":""}" data-num="${n}" ${d?"":"disabled"}><span class="env-icon" style="--env:${colors[i%colors.length]}"><b>${state.read.has(n)?"✓":"♡"}</b></span><span class="who">${d?esc(d.a):"아직 도착 전"}</span><span class="num">${number(n)}번</span></button>`}).join("")}</div>${state.letters.length===23&&state.read.size===23?'<div class="finish">프로그램은 종료되어도,<br>선생님께 배운 것들은 계속 실행됩니다.<br><small>2학년 2반 일동</small></div>':""}</section>`);
+ go(`<section class="archive"><div class="archive-head"><div><div class="kicker">2026 · 2학년 2반</div><h1 class="page-title">${state.isAdmin?"편지 도착 현황":"선생님께, 마음을 담아."}</h1><p class="page-sub">${state.letters.length} / 23통 도착${state.isAdmin?"":" · "+state.read.size+"통 읽음"}</p></div><div class="actions"><button class="secondary" id="refresh">새로고침</button><button class="primary" id="printBtn" ${state.letters.length?"":"disabled"}>A4 인쇄 / PDF</button><button class="link" id="logout">처음으로</button></div></div><div class="progressline"><b style="width:${state.letters.length/23*100}%"></b></div><p class="err" id="error" role="alert"></p><div class="letters">${Array.from({length:23},(_,i)=>{const n=i+1,d=map.get(n);return `<button class="env-btn ${state.read.has(n)?"read":""}" data-num="${n}" ${d?"":"disabled"}><span class="env-icon" style="--env:${colors[i%colors.length]}"><b>${state.read.has(n)?"✓":"♡"}</b></span><span class="who">${d?esc(d.a):"아직 도착 전"}</span><span class="num">${number(n)}번</span></button>`}).join("")}</div>${state.letters.length===23&&state.read.size===23?'<div class="finish">프로그램은 종료되어도,<br>선생님께 배운 것들은 계속 실행됩니다.<br><small>2학년 2반 일동</small></div>':""}</section>`);
  document.querySelectorAll("[data-num]").forEach(b=>b.onclick=()=>letter(+b.dataset.num));by("refresh").onclick=refresh;by("printBtn").onclick=printAll;by("logout").onclick=home;
 }
 function letter(n){const d=state.letters.find(x=>x.num===n);if(!d)return;state.read.add(n);go(`<section class="reading"><div class="actions"><button class="secondary" id="back">편지함</button>${state.isAdmin?'<button class="secondary bad" id="deleteBtn">이 편지 삭제</button>':""}</div><p class="note">${number(n)}번 · ${esc(d.a)}의 편지</p><div class="paper-text"><h2>박연주 선생님께,</h2>${esc(d.m)}<div class="sign">— ${esc(d.a)} 드림</div></div><p class="err" id="error" role="alert"></p></section>`);by("back").onclick=archive;if(by("deleteBtn"))by("deleteBtn").onclick=async()=>{if(!confirm("이 편지를 삭제할까요? 학생이 다시 작성할 수 있습니다."))return;try{await api("delete",{num:n});state.read.delete(n);await refresh()}catch(e){setErr(e.message)}}}
 function printAll(){if(!state.letters.length)return;const map=new Map(state.letters.map(x=>[x.num,x]));poster.innerHTML=`<div class="poster-head"><h1>Our Last Commit.</h1><p>박연주 선생님께<br>2026학년도 2학년 2반</p></div><div class="poster-grid">${Array.from({length:23},(_,i)=>{const d=map.get(i+1);return `<div class="pc"><b>${number(i+1)} · ${d?esc(d.a):"미작성"}</b><span class="pmsg">${d?esc(d.m):""}</span></div>`}).join("")}<div class="pc end">♡<br>Thank you!</div></div><div class="poster-foot">프로그램은 종료되어도, 선생님께 배운 것들은 계속 실행됩니다. · 2학년 2반 일동</div>`;window.print()}
 window.addEventListener("afterprint",()=>poster.innerHTML="");
-by("brand").onclick=home;by("writeNav").onclick=()=>gate("write");by("readNav").onclick=()=>gate("read");by("adminNav").onclick=()=>gate("admin");
-home();
-const fragment=new URLSearchParams(location.hash.slice(1));for(const mode of ["write","read","admin"]){if(fragment.has(mode)){const code=fragment.get(mode);history.replaceState(null,"",location.pathname+location.search);if(code){gate(mode);unlock(mode,code)}else gate(mode);break}}
+by("brand").onclick=home;
+const fragment=new URLSearchParams(location.hash.slice(1));
+for(const mode of ["write","read","admin"]){
+ const code=fragment.get(mode);
+ if(code&&/^[A-Za-z0-9_-]{20,80}$/.test(code)){state.role=mode;state.code=code;break;}
+}
+by("roleLabel").textContent=({write:"편지 작성",read:"선생님 전용",admin:"관리자 전용"})[state.role]||"";
+if(state.role==="write"||state.role==="admin")unlock(state.role,state.code);else home();
 </script>
 </body></html>
