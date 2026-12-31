@@ -53,12 +53,22 @@
 .finish{background:transparent;border-top:1px solid var(--line);color:#738269;padding:24px 0;margin:12px 0;font-size:15px}
 .finish code,.poster-footer code{font-family:ui-monospace,"Malgun Gothic",monospace;font-weight:500}
 .poster-footer code{font-size:8.5pt}
+
+.header-actions{display:flex;align-items:center;gap:18px;white-space:nowrap}
+.header-actions #presentationBtn{font-size:14px;font-weight:500;line-height:1.4;color:#58684f;text-decoration-color:#a7b39d;padding:8px 0;min-height:44px}
+.header-actions #presentationBtn[hidden],#presentationBlackout[hidden]{display:none!important}
+#presentationBlackout{position:fixed;inset:0;z-index:2147483647;width:100%;height:100%;margin:0;padding:0;border:0;background:#000!important;box-shadow:none;outline:none;cursor:none;touch-action:manipulation}
+#presentationBlackout:focus,#presentationBlackout:focus-visible{outline:none}
+html.presentation-active,html.presentation-active body{overflow:hidden!important;background:#000!important}
+@media(max-width:700px){.header-actions{gap:12px}.header-actions #presentationBtn{font-size:13px}#roleLabel{font-size:13px!important}}
+@media print{#presentationBlackout{display:none!important}}
 </style></head>
 <body>
-<header><div class="wrap top"><button class="brand" id="brand">our last <b>commit.</b></button><span id="roleLabel" style="font-size:14px;color:#68765f"></span></div></header>
+<header><div class="wrap top"><button class="brand" id="brand">our last <b>commit.</b></button><div class="header-actions"><button class="link" id="presentationBtn" type="button" hidden>발표</button><span id="roleLabel" style="font-size:14px;color:#68765f"></span></div></div></header>
 <main class="wrap" id="app"></main>
 <footer class="wrap"><div class="bottomline"><span>2026학년도 2학년 2반 · 박연주 선생님께</span><span>// with gratitude.</span></div></footer>
 <section id="poster"></section>
+<button id="presentationBlackout" type="button" aria-label="암전 해제하고 메인 화면 열기" hidden></button>
 <script>
 "use strict";
 const API="https://bxtiecjnyyaykqmhrtbv.supabase.co/functions/v1/rolling-paper",KEY="sb_publishable_q1raxmx5KC5g90MlxYS7zA_ObbJtcxs",app=document.getElementById("app"),poster=document.getElementById("poster"),offline=location.protocol==="file:";
@@ -195,6 +205,39 @@ for(const mode of ["write","read","admin"]){
  if(code&&/^[A-Za-z0-9_-]{20,80}$/.test(code)){state.role=mode;state.code=code;break;}
 }
 by("roleLabel").textContent=({write:"편지 작성",read:"선생님 전용",admin:"관리자 전용"})[state.role]||"";
+// The teacher's presentation begins with a blank screen and reveals the home page on one tap.
+const presentationBtn=by("presentationBtn"),presentationBlackout=by("presentationBlackout");
+let presentationActive=false,enteredPresentationFullscreen=false;
+function revealPresentation(){
+ if(!presentationActive)return;
+ home();
+ presentationActive=false;
+ document.documentElement.classList.remove("presentation-active");
+ for(const el of document.querySelectorAll("header,main,footer"))el.inert=false;
+ presentationBlackout.hidden=true;
+ by("brand").focus({preventScroll:true});
+}
+function startPresentation(){
+ if(state.role!=="read"||presentationActive)return;
+ presentationActive=true;enteredPresentationFullscreen=!!document.fullscreenElement;
+ document.documentElement.classList.add("presentation-active");
+ presentationBlackout.hidden=false;
+ for(const el of document.querySelectorAll("header,main,footer"))el.inert=true;
+ presentationBlackout.focus({preventScroll:true});
+ if(!document.fullscreenElement&&typeof document.documentElement.requestFullscreen==="function"){
+  try{const result=document.documentElement.requestFullscreen();if(result&&typeof result.catch==="function")result.catch(()=>{});}catch{}
+ }
+}
+presentationBtn.hidden=state.role!=="read";
+presentationBtn.addEventListener("click",startPresentation);
+presentationBlackout.addEventListener("click",revealPresentation);
+document.addEventListener("keydown",event=>{if(presentationActive&&event.key==="Escape"){event.preventDefault();revealPresentation()}});
+document.addEventListener("fullscreenchange",()=>{
+ if(!presentationActive)return;
+ if(document.fullscreenElement)enteredPresentationFullscreen=true;
+ else if(enteredPresentationFullscreen)revealPresentation();
+});
+
 if(state.role==="write"||state.role==="admin")unlock(state.role,state.code);else home();
 </script>
 </body></html>
